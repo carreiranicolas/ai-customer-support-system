@@ -1,5 +1,6 @@
 from orders.models import Order, RefundRequest
 from django.utils import timezone
+from .tracking_data import DELIVERY_DATA
 
 # "Tools are functions. It will be used by the agent to execute tasks"
 
@@ -40,3 +41,18 @@ def get_refund_history(user_id):
         "total_refund_request": len(history),
         "history": history
     }
+
+def check_delivery_status(tracking_number, carrier):
+    default_response = {
+        "status": "Unknown",
+        "last_location": "Tracking info unavailable",
+        "last_update": "N/A",
+        "estimated_delivery": "Contact carrier directly",
+        "delay_reason": "No updates from carrier",
+    }
+
+    result = DELIVERY_DATA.get(tracking_number, default_response)
+    result['tracking_number'] = tracking_number
+    result['carrier'] = carrier
+
+    return result
