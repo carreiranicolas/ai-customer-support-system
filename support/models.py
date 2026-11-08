@@ -19,7 +19,7 @@ class Conversation(models.Model):
 class Message(models.Model):
     ROLE_CHOICES = [
         ('user', 'User'),
-        ('agent', 'Agent')
+        ('assistant', 'Assistant')
     ]
 
     conversation = models.ForeignKey(to=Conversation, on_delete=models.CASCADE, related_name='messages')

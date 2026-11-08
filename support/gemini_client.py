@@ -10,6 +10,9 @@ class TextBlock:
         self.type = "text"
         self.text = text
 
+    def __repr__(self):
+        return f"TextBlock(text={self.text!r})"
+
 
 class ToolUseBlock:
     def __init__(self, name, tool_input, tool_id, thought_signature=None):
@@ -19,11 +22,18 @@ class ToolUseBlock:
         self.id = tool_id
         self.thought_signature = thought_signature
 
+    def __repr__(self):
+        return f"ToolUseBlock(id={self.id!r}, name={self.name!r}, input={self.input!r})"
+
 
 class Response:
     def __init__(self, stop_reason, content):
         self.stop_reason = stop_reason
         self.content = content
+
+    def __repr__(self):
+        blocks = "\n".join(f"    {block!r}," for block in self.content)
+        return f"Response(stop_reason={self.stop_reason!r}, content=[\n{blocks}\n])"
 
 
 class Messages:

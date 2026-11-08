@@ -1,6 +1,7 @@
 from .gemini_client import Anthropic
 from django.conf import settings
 from .tools import get_order_details, get_refund_history, check_delivery_status
+from .models import Conversation, Message, AgentLog
 
 client = Anthropic(
     api_key=settings.GEMINI_API_KEY
@@ -104,4 +105,57 @@ def execute_tool(tool_name, tool_input):
 
 
 # agent loop --> while loop that loops until the task is done
+
+def run_support_agent(user_message, conversation_id, order_id, user_id):
+    conv = Conversation.objects.get(id=conversation_id)
+
+    conversation_messages = []
+
+    for msg in conv.messages.order_by("created_at"):
+        conversation_messages.append({
+            "role": msg.role,
+            "content": msg.content
+        })
+
+    # send this conversation to LLM
+
+    while True:
+        response = client.messages.create(
+            model=model,
+            max_tokens=1024,
+            system=SUPPORT_SYSTEM_PROMPT + f"\n\nContext: This conversation is about Order #{order_id}, user: {user_id}",
+            tools=SUPPORT_TOOLS,
+            messages=conversation_messages
+        )
+
+        print('llm response ==>', response)
+
+        if response.stop_reason == 'tool_use':
+            tool_result = []
+            for block in response.content:
+                if block.type == 'tool_use':
+                    print("tool called==>", block.name)
+                    print("tool input==>", block.input)
+
+                    result = execute_tool(block.name, block.input)
+                    print("tool result==>", result)
+
+                    tool_result.append({
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": str(result)
+                    })
+            conversation_messages.append({
+                "role": "assistant",
+                "content": response.content
+            })
+
+            conversation_messages.append({
+                "role": "user",
+                "content": tool_result
+            })
+
+        else:
+            return response.content[0].text
+        
 

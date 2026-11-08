@@ -218,6 +218,7 @@
     .agent-message{
       background-color: #f3f4f6;
       border-radius: 0 10px 10px 10px;
+      white-space: pre-line;
     }
 
     .customer-message{
@@ -330,15 +331,22 @@
         
         <!--Chat area-->
         <div id="chat-messages" class="chat-messages p-3 d-flex flex-column gap-2">
-          <div class="agent-message p-2 px-3" style="font-size: 13px; max-width: 85%;">
-            Hi, user, Im Maya. How can i help you with your order today?
-          </div>
+          <div class="agent-message p-2 px-3" style="font-size: 13px; max-width: 85%;">Hi, {{ request.user.first_name }}, Im Maya. How can i help you with your order today?</div>
+
+          <!--print previous messages-->
+          {% for message in previous_messages %}
+            {% if message.role == 'user' %}
+              <div class="customer-message p-2 px-3" style="font-size:13px;max-width: 85%">{{ message.content }}</div>
+            {% else %}
+              <div class="agent-message p-2 px-3" style="font-size:13px;max-width: 85%">{{ message.content }}</div>
+            {% endif %}
+          {% endfor %}
         </div>
 
         <!--Chat footer-->
         <div class="card-footer d-flex">
           <input type="text" id="chat-input" class="form-control form-control-sm" placeholder="Type your message">
-          <button class="btn btn-dark btn-sm px-3" onclick="sendMessage()">Send</button>
+          <button id="chat-send" class="btn btn-dark btn-sm px-3" onclick="sendMessage()">Send</button>
         </div>
       
       </div>
@@ -350,12 +358,26 @@
 
 <script>
 
+  function showTyping(){
+    const messages = document.getElementById("chat-messages");
+    messages.insertAdjacentHTML("beforeend",
+      `<div id="typing-indicator" class="agent-message p-2" style="font-size:13px;">Typing...</div>`
+    );
+
+    messages.scrollTop = messages.scrollHeight;
+  }
+
   function showChat(){
     document.getElementById("help-card").style.display = "none";
 
     const chatBox = document.getElementById("chat-box");
 
     chatBox.classList.add("visible");
+  }
+
+  function hideTyping(){
+    // "?." avoids an error when the indicator doesn't exist
+    document.getElementById("typing-indicator")?.remove();
   }
 
   function appendMessage(text, type){
@@ -369,19 +391,58 @@
     div.innerText = text;
 
     messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+
 
   }
 
-  function sendMessage(){
+  async function sendMessage(){
     const input = document.getElementById("chat-input");
+    const button = document.getElementById("chat-send");
     const message = input.value.trim();
-    
+
+    console.log('message==>', message)
+
     // dont sent empty message
     if(!message) return;
 
     appendMessage(message, "customer");
 
     input.value = "";
+    input.disabled = true;
+    button.disabled = true;
+
+    const typingTimeout = setTimeout(() => showTyping(), 1000)
+
+    // send message to django viewport
+
+    try{
+      const response = await fetch("/support/chat/{{order.id}}/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({message: message})
+      });
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json()
+      appendMessage(data.reply, "agent");
+
+    }catch(error){
+      console.error("Error: ", error)
+      appendMessage("Sorry, something went wrong", "agent")
+
+    }finally{
+      // finally always runs, on success or error: hide typing and unlock the chat
+      clearTimeout(typingTimeout);
+      hideTyping();
+      input.disabled = false;
+      button.disabled = false;
+      input.focus();
+    }
 
   }
 
