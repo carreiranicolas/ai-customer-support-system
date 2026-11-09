@@ -40,7 +40,7 @@ class Messages:
     def __init__(self, client):
         self.client = client
 
-    def create(self, model, max_tokens, system, tools, messages):
+    def create(self, model, max_tokens, system, messages, tools=None):
         for attempt in range(2):
             try:
                 response = self.client.models.generate_content(
@@ -49,7 +49,8 @@ class Messages:
                     config=types.GenerateContentConfig(
                         system_instruction=system,
                         max_output_tokens=max_tokens,
-                        tools=self._convert_tools(tools),
+                        # no tools (e.g. the manager agent) -> send None instead of an empty list
+                        tools=self._convert_tools(tools) if tools else None,
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
                     ),
                 )
