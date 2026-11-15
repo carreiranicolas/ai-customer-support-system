@@ -15,6 +15,13 @@ class Conversation(models.Model):
     def __str__(self):
         return f"Conversation #{self.id} - {self.user.username} / {self.order.id}"
 
+    @property
+    def manager_involved(self):
+        return self.agentlogs.filter(event_type="manager").exists()
+
+    @property
+    def risk_assessed(self):
+        return self.agentlogs.filter(event_type="risk").exists()
 
 class Message(models.Model):
     ROLE_CHOICES = [
