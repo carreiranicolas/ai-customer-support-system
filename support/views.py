@@ -1,9 +1,10 @@
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import JsonResponse
+from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import render, get_object_or_404
 import json
 import time
 
+from .event_queue import subscribe, unsubscribe
 from .models import Conversation, Message
 from orders.models import Order
 from support.agents import run_support_agent
@@ -62,3 +63,20 @@ def conversation_detail(request, conversation_id):
     }
 
     return render(request, "support/conversation_detail.html", context)
+
+
+@staff_member_required
+def conversation_stream(request, conversation_id):
+    def event_stream(conversation_id):
+        q = subscribe(conversation_id)
+
+        try:
+            while True:
+                event = q.get()
+
+                yield f"data: {json.dumps(event)}\n\n"
+
+        finally:
+            unsubscribe(conversation_id, q)
+
+    return StreamingHttpResponse(event_stream(conversation_id), content_type="text/event-stream")

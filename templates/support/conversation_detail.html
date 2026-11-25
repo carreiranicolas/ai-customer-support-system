@@ -94,6 +94,14 @@
 </div>
 
 <script>
+
+  const conversationId = {{ conversation.id }};
+  const source = new EventSource(`/support/dashboard/stream/${conversationId}`);
+
+  source.onmessage = (e) => {
+    console.log("Event received: ", e.data);
+  }
+
   document.addEventListener("DOMContentLoaded", function(){
     const chatTranscript = document.getElementById("chat-transcript");
     const agentActivity = document.getElementById("agent-activity");

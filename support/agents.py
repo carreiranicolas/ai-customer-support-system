@@ -2,6 +2,7 @@ from .gemini_client import Anthropic
 from django.conf import settings
 from .tools import get_order_details, get_refund_history, check_delivery_status, get_customer_risk_profile
 from .models import Conversation, Message, AgentLog
+from .event_queue import publish
 
 client = Anthropic(
     api_key=settings.GEMINI_API_KEY
@@ -295,13 +296,17 @@ def run_support_agent(user_message, conversation_id, order_id, user_id):
             })
 
         else:
+            final_reply = response.content[0].text
+            #publish final reply
+            event = {"type": "final", "message": final_reply}
+            publish(conversation_id, event)
             #log final reply
             AgentLog.objects.create(
                 conversation=conv,
                 event_type="final",
-                message=response.content[0].text
+                message=final_reply
             )
-            return response.content[0].text
+            return final_reply
 
 
 def run_manager_agent(case_summary, conversation_id):
