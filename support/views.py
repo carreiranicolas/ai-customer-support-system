@@ -4,7 +4,7 @@ from django.shortcuts import render, get_object_or_404
 import json
 import time
 
-from .event_queue import subscribe, unsubscribe
+from .event_queue import publish, subscribe, unsubscribe
 from .models import Conversation, Message
 from orders.models import Order
 from support.agents import run_support_agent
@@ -25,6 +25,10 @@ def chat(request, order_id):
     conversation, created = Conversation.objects.get_or_create(user=request.user, order=order)
 
     Message.objects.create(conversation=conversation, role="user", content=user_message)
+
+    event = {"type": "user_message", "message": user_message, "name": request.user.first_name}
+
+    publish(conversation.id, event)
 
     # send user message and conversation to LLM
 
