@@ -1,0 +1,1 @@
+web: gunicorn ai_customer_support_system.wsgi --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 300
